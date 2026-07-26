@@ -1,3 +1,5 @@
+const ELLIPSIS = "...";
+
 export const truncate = (text: string, maxLength: number, ellipsis = true) => {
   if (text.length <= maxLength) return text;
 
@@ -7,14 +9,19 @@ export const truncate = (text: string, maxLength: number, ellipsis = true) => {
 export const truncateOnWord = (text: string, maxLength: number, ellipsis = true) => {
   if (text.length <= maxLength) return text;
 
-  // First split on maxLength chars
-  let truncatedText = text.substring(0, 148);
+  if (maxLength <= 0) return "";
 
-  // Then split on the last space, this way we split on the last word,
-  // which looks just a bit nicer.
-  truncatedText = truncatedText.substring(0, Math.min(truncatedText.length, truncatedText.lastIndexOf(" ")));
+  // Only spend characters on the ellipsis if it leaves room for actual text.
+  const suffix = ellipsis && maxLength > ELLIPSIS.length ? ELLIPSIS : "";
+  const budget = maxLength - suffix.length;
 
-  if (ellipsis) truncatedText += "...";
+  const hardCut = text.slice(0, budget);
 
-  return truncatedText;
+  // Prefer breaking at a complete word, but keep the text when there is no word
+  // boundary to break on — languages that don't separate words with spaces
+  // (ja, ko, zh, th) would otherwise lose the whole string.
+  const lastSpace = hardCut.lastIndexOf(" ");
+  const truncatedText = lastSpace > 0 ? hardCut.slice(0, lastSpace) : hardCut;
+
+  return `${truncatedText}${suffix}`;
 };
